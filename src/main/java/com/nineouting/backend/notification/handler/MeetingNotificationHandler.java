@@ -7,7 +7,6 @@ import com.nineouting.backend.common.inbox.InboxHandler;
 import com.nineouting.backend.common.inbox.InboxMessage;
 import com.nineouting.backend.notification.domain.NotificationType;
 import com.nineouting.backend.notification.service.NotificationService;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
@@ -16,8 +15,9 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 회의 알림: 초대(REQ-061), 정보 변경(REQ-064), 취소(REQ-073). 회의를 만든 사람에게는 보내지 않는다.
- * 수정으로 새로 추가된 사람은 초대 알림, 나머지 참석자는 변경 알림을 받고, 빠진 사람은 받지 않는다.
+ * 회의 알림: 생성(REQ-061, QA 156 회의 초대 알림을 바꿈), 정보 변경(REQ-064), 취소(REQ-073).
+ * 받는 사람은 폴더 멤버 모두이고(meeting-service가 채운다), 알림을 일으킨 사람에게는 보내지 않는다.
+ * 수정으로 새로 추가된 사람은 생성 알림, 나머지는 변경 알림을 받고, 빠진 사람은 받지 않는다.
  */
 @Component
 @RequiredArgsConstructor
@@ -41,12 +41,12 @@ public class MeetingNotificationHandler implements InboxHandler {
             case MeetingCreated.TYPE -> {
                 MeetingCreated event = message.payload(jsonMapper, MeetingCreated.class);
                 notifyAll(event.attendeeUserIds(), event.ownerUserId(), NotificationType.MEETING_INVITED,
-                        invited(event.title(), event.startAt()), event.workspaceId(), event.meetingId());
+                        created(event.title()), event.workspaceId(), event.meetingId());
             }
             case MeetingUpdated.TYPE -> {
                 MeetingUpdated event = message.payload(jsonMapper, MeetingUpdated.class);
                 notifyAll(event.addedUserIds(), event.ownerUserId(), NotificationType.MEETING_INVITED,
-                        invited(event.title(), event.startAt()), event.workspaceId(), event.meetingId());
+                        created(event.title()), event.workspaceId(), event.meetingId());
                 List<Long> others = event.attendeeUserIds().stream()
                         .filter(userId -> !event.addedUserIds().contains(userId))
                         .toList();
@@ -63,8 +63,17 @@ public class MeetingNotificationHandler implements InboxHandler {
         }
     }
 
-    private static String invited(String title, LocalDateTime startAt) {
-        return "'%s' 회의에 초대되었습니다 (%s)".formatted(title, START_AT.format(startAt));
+    /** QA 156 '{회의명}'이(가) 새로 만들어졌어요. 회의명 끝 글자에 받침이 있으면 '이', 없으면 '가' */
+    static String created(String title) {
+        return "'%s'%s 새로 만들어졌어요".formatted(title, subjectParticle(title));
+    }
+
+    private static String subjectParticle(String title) {
+        char last = title.isEmpty() ? ' ' : title.charAt(title.length() - 1);
+        if (last < '가' || last > '힣') {
+            return "이(가)";
+        }
+        return (last - '가') % 28 == 0 ? "가" : "이";
     }
 
     private void notifyAll(List<Long> userIds, Long ownerUserId, NotificationType type, String text, Long workspaceId,

@@ -211,7 +211,7 @@ class NotificationFlowTest {
         call(stays, get("/api/notifications"))
                 .andExpect(jsonPath("$.data.items[*].type").value(containsInAnyOrder("MEETING_CANCELLED", "MEETING_UPDATED", "MEETING_INVITED")))
                 .andExpect(jsonPath("$.data.items[?(@.type == 'MEETING_INVITED')].message")
-                        .value(contains("'주간 회의' 회의에 초대되었습니다 (10월 20일 14:00)")))
+                        .value(contains("'주간 회의'가 새로 만들어졌어요")))
                 .andExpect(jsonPath("$.data.items[*].targetId").value(contains(31, 31, 31)));
         call(added, get("/api/notifications"))
                 .andExpect(jsonPath("$.data.items[*].type").value(containsInAnyOrder("MEETING_CANCELLED", "MEETING_INVITED")));

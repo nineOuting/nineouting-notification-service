@@ -6,7 +6,7 @@ public enum NotificationType {
     MEMBER_JOIN_REQUESTED,
     /** 요청자에게: 참여 승인 (REQ-035 레거시) */
     MEMBER_JOIN_APPROVED,
-    /** 참석자에게: 회의 초대 (REQ-061). 수정으로 새로 추가된 사람도 받는다. targetId = 회의 ID */
+    /** 폴더 멤버에게: 회의 생성 (REQ-061, QA 156 회의 초대 알림을 바꿈. 이름은 그대로 둔다). targetId = 회의 ID */
     MEETING_INVITED,
     /** 참석자에게: 회의 정보 변경 (REQ-064). targetId = 회의 ID */
     MEETING_UPDATED,
