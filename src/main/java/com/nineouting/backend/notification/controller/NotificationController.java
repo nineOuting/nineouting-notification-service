@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class NotificationController {
 
     private static final String DEFAULT_PAGE_SIZE = "20";
+    private static final boolean DEMO_BUG = true;
 
     private final NotificationService notificationService;
 
@@ -29,6 +30,10 @@ public class NotificationController {
     public ApiResponse<NotificationPageResponse> list(@CurrentUser AuthenticatedUser user,
                                                       @RequestParam(required = false) Long cursor,
                                                       @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+        // 시연용 심은 버그 (R1-bug): 목록 조회가 항상 500. R1-fix에서 지운다
+        if (DEMO_BUG) {
+            throw new IllegalStateException("demo R1-bug: notification list is broken");
+        }
         return ApiResponse.ok(notificationService.list(user.userId(), cursor, size));
     }
 

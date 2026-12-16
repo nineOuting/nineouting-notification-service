@@ -22,6 +22,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Notification {
 
+    private static final int MESSAGE_MAX = 300;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,8 +35,16 @@ public class Notification {
     @Column(nullable = false, length = 50)
     private NotificationType type;
 
+    /** 옛 열. 확장 단계 동안 두 곳에 쓰고 여기서 읽는다 (300자로 자름) */
     @Column(nullable = false, length = 300)
     private String message;
+
+    /** 새 열 (V6). 자르지 않은 문구 */
+    @Column(length = 1000)
+    private String body;
+
+    @Column(nullable = false, length = 20)
+    private String priority = "NORMAL";
 
     @Column(name = "workspace_id")
     private Long workspaceId;
@@ -52,7 +62,8 @@ public class Notification {
                         LocalDateTime createdAt) {
         this.userId = userId;
         this.type = type;
-        this.message = message;
+        this.message = message != null && message.length() > MESSAGE_MAX ? message.substring(0, MESSAGE_MAX) : message;
+        this.body = message;
         this.workspaceId = workspaceId;
         this.targetId = targetId;
         this.createdAt = createdAt;
